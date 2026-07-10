@@ -135,11 +135,17 @@ class ItemDetail(APIView):
 
 
 class MetricsView(APIView):
+    authentication_classes = []
+    permission_classes = []
+
     def get(self, request):
         return Response(generate_latest(), content_type="text/plain")
 
 
 class RootView(APIView):
+    authentication_classes = []
+    permission_classes = []
+
     def get(self, request):
         app_logger.info("Root endpoint accessed")
         return Response({"Hello": "World"})
