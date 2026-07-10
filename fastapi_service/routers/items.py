@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, Request
 from prometheus_client import Counter
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import List
 from utils.logger_config import app_logger
 from uuid import uuid4
@@ -13,8 +13,8 @@ request_counter = Counter(
 
 
 class Item(BaseModel):
-    item_id: int
-    name: str
+    item_id: int = Field(..., ge=1)
+    name: str = Field(..., min_length=1, max_length=100)
 
 
 @router.get("/", response_model=List[Item])
