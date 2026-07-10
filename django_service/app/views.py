@@ -1,12 +1,15 @@
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework import status
-from .models import Item
-from .serializers import ItemSerializer
-from prometheus_client import generate_latest
-from app.utils.logger_config import app_logger
-from app.metrics import request_counter
 from uuid import uuid4
+
+from django.http import HttpResponse
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+from rest_framework import status
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from app.metrics import request_counter
+from app.models import Item
+from app.serializers import ItemSerializer
+from app.utils.logger_config import app_logger
 
 
 class ItemList(APIView):
@@ -136,7 +139,7 @@ class ItemDetail(APIView):
 
 class MetricsView(APIView):
     def get(self, request):
-        return Response(generate_latest(), content_type="text/plain")
+        return HttpResponse(generate_latest(), content_type=CONTENT_TYPE_LATEST)
 
 
 class RootView(APIView):
