@@ -11,8 +11,7 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 """
 
 from pathlib import Path
-import os
-from loguru import logger
+
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -29,8 +28,6 @@ DEBUG = True
 
 ALLOWED_HOSTS = ["*"]
 
-os.makedirs("app_logs", exist_ok=True)
-logger.add("app_logs/app.log", rotation="500 MB")
 
 
 # Application definition
@@ -133,4 +130,3 @@ STATIC_URL = "static/"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-logger.info("Django Service Started")
