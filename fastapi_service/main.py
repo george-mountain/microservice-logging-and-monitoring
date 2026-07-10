@@ -4,8 +4,15 @@ from fastapi.exceptions import RequestValidationError
 from prometheus_client import generate_latest, Counter
 
 import os
-from uuid import uuid4
 from routers import items, users
+from routers._instrumentation import (
+    log_request_failure,
+    log_request_start,
+    log_request_success,
+    log_unprocessable_entity,
+    log_validation_error,
+    request_log_context,
+)
 from utils.logger_config import app_logger
 
 app = FastAPI()
@@ -21,31 +28,24 @@ request_counter = Counter(
 
 @app.middleware("http")
 async def log_middleware(request: Request, call_next):
-    log_id = str(uuid4())
-    with app_logger.contextualize(log_id=log_id):
-        app_logger.info(f"Request to access {request.method} {request.url.path}")
+    with request_log_context():
+        log_request_start(request.method, request.url.path)
         try:
             response = await call_next(request)
             if response.status_code == 422:
-                app_logger.error(
-                    f"Unprocessable Entity: {request.method} {request.url.path}"
-                )
+                log_unprocessable_entity(request.method, request.url.path)
                 request_counter.labels(
                     operation=request.url.path, method=request.method, status="422"
                 ).inc()
             else:
-                app_logger.info(
-                    f"Request to {request.method} {request.url.path} successful"
-                )
+                log_request_success(request.method, request.url.path)
                 request_counter.labels(
                     operation=request.url.path,
                     method=request.method,
                     status=str(response.status_code),
                 ).inc()
         except RequestValidationError as ex:
-            app_logger.error(
-                f"Validation error for request to {request.method} {request.url.path}: {ex}"
-            )
+            log_validation_error(request.method, request.url.path, ex)
             request_counter.labels(
                 operation=request.url.path, method=request.method, status="422"
             ).inc()
@@ -53,9 +53,7 @@ async def log_middleware(request: Request, call_next):
                 content={"success": False, "detail": ex.errors()}, status_code=422
             )
         except Exception as ex:
-            app_logger.error(
-                f"Request to {request.method} {request.url.path} failed: {ex}"
-            )
+            log_request_failure(request.method, request.url.path, ex)
             request_counter.labels(
                 operation=request.url.path, method=request.method, status="500"
             ).inc()

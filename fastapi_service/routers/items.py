@@ -2,8 +2,7 @@ from fastapi import APIRouter, HTTPException, Request
 from prometheus_client import Counter
 from pydantic import BaseModel
 from typing import List
-from utils.logger_config import app_logger
-from uuid import uuid4
+from routers._instrumentation import request_log_context
 
 router = APIRouter()
 
@@ -22,16 +21,13 @@ async def read_items(request: Request):
     """
     Retrieve a list of items.
     """
-    log_id = str(uuid4())
-    with app_logger.contextualize(log_id=log_id):
+    with request_log_context():
         try:
-            items = [
+            return [
                 {"item_id": 1, "name": "Item One"},
                 {"item_id": 2, "name": "Item Two"},
             ]
-            return items
-        except Exception as ex:
-            app_logger.error(f"Failed to retrieve items: {ex}")
+        except Exception:
             request_counter.labels(operation="read", status="error").inc()
             raise HTTPException(status_code=500, detail="Failed to retrieve items")
 
@@ -47,12 +43,9 @@ async def create_item(request: Request, item: Item):
     Returns:
         Item: The created item.
     """
-    log_id = str(uuid4())
-    with app_logger.contextualize(log_id=log_id):
+    with request_log_context():
         try:
-            created_item = {"item_id": 3, "name": item.name}
-            return created_item
-        except Exception as ex:
-            app_logger.error(f"Failed to create item: {ex}")
+            return {"item_id": 3, "name": item.name}
+        except Exception:
             request_counter.labels(operation="create", status="error").inc()
             raise HTTPException(status_code=500, detail="Failed to create item")

@@ -2,8 +2,7 @@ from fastapi import APIRouter, HTTPException, Request
 from prometheus_client import Counter
 from pydantic import BaseModel
 from typing import List
-from utils.logger_config import app_logger
-from uuid import uuid4
+from routers._instrumentation import request_log_context
 
 router = APIRouter()
 
@@ -25,16 +24,13 @@ async def read_users(request: Request):
     Returns:
         List[User]: A list of users.
     """
-    log_id = str(uuid4())
-    with app_logger.contextualize(log_id=log_id):
+    with request_log_context():
         try:
-            users = [
+            return [
                 {"user_id": 1, "username": "User One"},
                 {"user_id": 2, "username": "User Two"},
             ]
-            return users
-        except Exception as ex:
-            app_logger.error(f"Failed to retrieve users: {ex}")
+        except Exception:
             request_counter.labels(operation="read", status="error").inc()
             raise HTTPException(status_code=500, detail="Failed to retrieve users")
 
@@ -50,12 +46,9 @@ async def create_user(request: Request, user: User):
     Returns:
         User: The created user.
     """
-    log_id = str(uuid4())
-    with app_logger.contextualize(log_id=log_id):
+    with request_log_context():
         try:
-            created_user = {"user_id": 3, "username": user.username}
-            return created_user
-        except Exception as ex:
-            app_logger.error(f"Failed to create user: {ex}")
+            return {"user_id": 3, "username": user.username}
+        except Exception:
             request_counter.labels(operation="create", status="error").inc()
             raise HTTPException(status_code=500, detail="Failed to create user")
