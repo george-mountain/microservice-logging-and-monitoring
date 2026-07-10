@@ -1,9 +1,6 @@
 from loguru import logger
-import os
 
-os.makedirs("app_logs", exist_ok=True)
-
-# Configure the logger
+# Configure the logger once for shared use by the FastAPI app and routers.
 logger.add(
     "app_logs/app.log",
     level="INFO",
