@@ -5,7 +5,7 @@ from .models import Item
 from .serializers import ItemSerializer
 from prometheus_client import generate_latest
 from app.utils.logger_config import app_logger
-from app.metrics import request_counter
+from app.metrics import log_and_record_request
 from uuid import uuid4
 
 
@@ -17,15 +17,10 @@ class ItemList(APIView):
                 app_logger.info("Accessed Item List endpoint")
                 items = Item.objects.all()
                 serializer = ItemSerializer(items, many=True)
-                request_counter.labels(
-                    endpoint="item_list", method="GET", status="success"
-                ).inc()
+                log_and_record_request(app_logger, "Item list retrieved", "item_list", "GET", "success")
                 return Response(serializer.data)
             except Exception as ex:
-                app_logger.error(f"Failed to retrieve item list: {ex}")
-                request_counter.labels(
-                    endpoint="item_list", method="GET", status="error"
-                ).inc()
+                log_and_record_request(app_logger, f"Failed to retrieve item list: {ex}", "item_list", "GET", "error")
                 return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     def post(self, request):
@@ -36,20 +31,12 @@ class ItemList(APIView):
                 serializer = ItemSerializer(data=request.data)
                 if serializer.is_valid():
                     serializer.save()
-                    request_counter.labels(
-                        endpoint="item_create", method="POST", status="success"
-                    ).inc()
+                    log_and_record_request(app_logger, "Item created", "item_create", "POST", "success")
                     return Response(serializer.data, status=status.HTTP_201_CREATED)
-                app_logger.error(f"Failed to create item: {serializer.errors}")
-                request_counter.labels(
-                    endpoint="item_create", method="POST", status="error"
-                ).inc()
+                log_and_record_request(app_logger, f"Failed to create item: {serializer.errors}", "item_create", "POST", "error")
                 return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
             except Exception as ex:
-                app_logger.error(f"Failed to create item: {ex}")
-                request_counter.labels(
-                    endpoint="item_create", method="POST", status="error"
-                ).inc()
+                log_and_record_request(app_logger, f"Failed to create item: {ex}", "item_create", "POST", "error")
                 return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
@@ -61,21 +48,13 @@ class ItemDetail(APIView):
                 app_logger.info(f"Accessed Item Detail for item {pk}")
                 item = Item.objects.get(pk=pk)
                 serializer = ItemSerializer(item)
-                request_counter.labels(
-                    endpoint="item_detail", method="GET", status="success"
-                ).inc()
+                log_and_record_request(app_logger, f"Item {pk} retrieved", "item_detail", "GET", "success")
                 return Response(serializer.data)
             except Item.DoesNotExist:
-                app_logger.error(f"Item {pk} not found")
-                request_counter.labels(
-                    endpoint="item_detail", method="GET", status="not_found"
-                ).inc()
+                log_and_record_request(app_logger, f"Item {pk} not found", "item_detail", "GET", "not_found")
                 return Response(status=status.HTTP_404_NOT_FOUND)
             except Exception as ex:
-                app_logger.error(f"Failed to retrieve item detail: {ex}")
-                request_counter.labels(
-                    endpoint="item_detail", method="GET", status="error"
-                ).inc()
+                log_and_record_request(app_logger, f"Failed to retrieve item detail: {ex}", "item_detail", "GET", "error")
                 return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     def put(self, request, pk):
@@ -87,26 +66,15 @@ class ItemDetail(APIView):
                 serializer = ItemSerializer(item, data=request.data)
                 if serializer.is_valid():
                     serializer.save()
-                    request_counter.labels(
-                        endpoint="item_update", method="PUT", status="success"
-                    ).inc()
+                    log_and_record_request(app_logger, f"Item {pk} updated", "item_update", "PUT", "success")
                     return Response(serializer.data)
-                app_logger.error(f"Failed to update item {pk}: {serializer.errors}")
-                request_counter.labels(
-                    endpoint="item_update", method="PUT", status="error"
-                ).inc()
+                log_and_record_request(app_logger, f"Failed to update item {pk}: {serializer.errors}", "item_update", "PUT", "error")
                 return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
             except Item.DoesNotExist:
-                app_logger.error(f"Item {pk} not found")
-                request_counter.labels(
-                    endpoint="item_update", method="PUT", status="not_found"
-                ).inc()
+                log_and_record_request(app_logger, f"Item {pk} not found", "item_update", "PUT", "not_found")
                 return Response(status=status.HTTP_404_NOT_FOUND)
             except Exception as ex:
-                app_logger.error(f"Failed to update item {pk}: {ex}")
-                request_counter.labels(
-                    endpoint="item_update", method="PUT", status="error"
-                ).inc()
+                log_and_record_request(app_logger, f"Failed to update item {pk}: {ex}", "item_update", "PUT", "error")
                 return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     def delete(self, request, pk):
@@ -116,21 +84,13 @@ class ItemDetail(APIView):
                 app_logger.info(f"Deleting Item {pk}")
                 item = Item.objects.get(pk=pk)
                 item.delete()
-                request_counter.labels(
-                    endpoint="item_delete", method="DELETE", status="success"
-                ).inc()
+                log_and_record_request(app_logger, f"Item {pk} deleted", "item_delete", "DELETE", "success")
                 return Response(status=status.HTTP_204_NO_CONTENT)
             except Item.DoesNotExist:
-                app_logger.error(f"Item {pk} not found")
-                request_counter.labels(
-                    endpoint="item_delete", method="DELETE", status="not_found"
-                ).inc()
+                log_and_record_request(app_logger, f"Item {pk} not found", "item_delete", "DELETE", "not_found")
                 return Response(status=status.HTTP_404_NOT_FOUND)
             except Exception as ex:
-                app_logger.error(f"Failed to delete item {pk}: {ex}")
-                request_counter.labels(
-                    endpoint="item_delete", method="DELETE", status="error"
-                ).inc()
+                log_and_record_request(app_logger, f"Failed to delete item {pk}: {ex}", "item_delete", "DELETE", "error")
                 return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
