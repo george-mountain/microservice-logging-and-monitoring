@@ -17,6 +17,10 @@ class Item(BaseModel):
     name: str
 
 
+class ItemCreate(BaseModel):
+    name: str
+
+
 @router.get("/", response_model=List[Item])
 async def read_items(request: Request):
     """
@@ -37,7 +41,7 @@ async def read_items(request: Request):
 
 
 @router.post("/", response_model=Item)
-async def create_item(request: Request, item: Item):
+async def create_item(request: Request, item: ItemCreate):
     """
     Create a new item.
 

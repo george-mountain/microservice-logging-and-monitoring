@@ -17,6 +17,10 @@ class User(BaseModel):
     username: str
 
 
+class UserCreate(BaseModel):
+    username: str
+
+
 @router.get("/", response_model=List[User])
 async def read_users(request: Request):
     """
@@ -40,7 +44,7 @@ async def read_users(request: Request):
 
 
 @router.post("/", response_model=User)
-async def create_user(request: Request, user: User):
+async def create_user(request: Request, user: UserCreate):
     """
     Create a new user.
 
